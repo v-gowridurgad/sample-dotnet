@@ -1,28 +1,18 @@
 name: testing659
-
-on:
-  push:
-  workflow_dispatch:
+on: [workflow_dispatch]
 
 jobs:
-  check-main:
-    runs-on: ubuntu-latest
+  not-writable-by-others:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
     steps:
-      - name: Setup .NET
-        uses: actions/setup-dotnet@main
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Check installer permissions
-        run: ls -l "$RUNNER_TEMP/../_actions/actions/setup-dotnet/main/externals/install-dotnet.sh"
-  
-  check-fix:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Setup .NET
-        uses: v-jitenderpalsingh/setup-dotnet@test-659
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Check installer permissions
-        run: ls -l "$RUNNER_TEMP/../_actions/v-jitenderpalsingh/setup-dotnet/test-659/externals/install-dotnet.sh"
+      - uses: actions/checkout@v7
+      - uses: v-jitenderpalsingh/setup-dotnet@test-659
+        with: { dotnet-version: 8.0.x, check-latest: true }
+      - name: Not world-writable
+        run: test -z "$(find externals/install-dotnet.sh -perm -0002)" || { echo "::error::world-writable"; exit 1; }
+      - name: Not group-writable
+        run: test -z "$(find externals/install-dotnet.sh -perm -0020)" || { echo "::error::group-writable"; exit 1; }
